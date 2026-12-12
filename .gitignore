@@ -14,3 +14,5 @@ coverage/
 *.tfvars
 !*.tfvars.example
 crash.log
+*.tsbuildinfo
+next-env.d.ts

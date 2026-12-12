@@ -27,6 +27,7 @@ npm run dev:web   # http://localhost:3000
 | Command | What it does |
 |---------|--------------|
 | `npm test` | Unit tests (api) |
+| `npm run test:e2e -w apps/api` | E2E tests against Postgres (`docker compose up -d postgres` first) |
 | `npm run lint` | Type-check all apps |
 | `npm run build` | Build all apps |
 | `npm run up` / `down` | Docker Compose up / down |

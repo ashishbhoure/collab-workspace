@@ -27,8 +27,8 @@
 ## Roadmap
 | Phase | Scope |
 |-------|-------|
-| 1 | Scaffold, Docker Compose, CI (this commit) |
-| 2 | Auth (JWT/OAuth), workspaces, documents CRUD, PostgreSQL |
+| 1 | Scaffold, Docker Compose, CI (done) |
+| 2 | API done: JWT auth, workspaces, roles, documents CRUD, PostgreSQL migrations, rate limiting, 9 e2e tests. Web UI still to do |
 | 3 | Real-time editing: WebSockets + Yjs, presence, Redis fan-out |
 | 4 | Version history, roles/permissions, E2E tests (Playwright) |
 | 5 | Terraform: VPC, ECR, ECS/EKS, RDS, ElastiCache, ALB; CD pipeline |

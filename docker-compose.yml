@@ -30,6 +30,7 @@ services:
       PORT: 4000
       DATABASE_URL: postgresql://${POSTGRES_USER:-collab}:${POSTGRES_PASSWORD:-collab}@postgres:5432/${POSTGRES_DB:-collab}
       REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-me}
     ports: ["4000:4000"]
     depends_on:
       postgres: { condition: service_healthy }
