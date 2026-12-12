@@ -88,12 +88,15 @@ describe('API (e2e, real Postgres)', () => {
       const created = await http().post(`/workspaces/${wid}/documents`).set(auth(editor.token)).send({ title: 'Spec' }).expect(201);
       did = created.body.id;
 
-      await http().patch(`/workspaces/${wid}/documents/${did}`).set(auth(editor.token)).send({ content: 'hello' }).expect(200);
+      await http().patch(`/workspaces/${wid}/documents/${did}`).set(auth(editor.token)).send({ title: 'Spec v2' }).expect(200);
       const read = await http().get(`/workspaces/${wid}/documents/${did}`).set(auth(viewer.token)).expect(200);
-      expect(read.body.content).toBe('hello');
+      expect(read.body.title).toBe('Spec v2');
+      expect(read.body.state).toBeUndefined(); // binary CRDT state never leaves the server
 
       await http().post(`/workspaces/${wid}/documents`).set(auth(viewer.token)).send({ title: 'nope' }).expect(403);
-      await http().patch(`/workspaces/${wid}/documents/${did}`).set(auth(viewer.token)).send({ content: 'x' }).expect(403);
+      await http().patch(`/workspaces/${wid}/documents/${did}`).set(auth(viewer.token)).send({ title: 'x' }).expect(403);
+      // content is only editable through the real-time channel
+      await http().patch(`/workspaces/${wid}/documents/${did}`).set(auth(editor.token)).send({ title: 'ok', content: 'x' }).expect(400);
       await http().delete(`/workspaces/${wid}/documents/${did}`).set(auth(viewer.token)).expect(403);
     });
 

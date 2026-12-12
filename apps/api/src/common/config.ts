@@ -8,5 +8,5 @@ export function jwtSecret(): string {
 }
 
 export function databaseUrl(): string {
-  return process.env.DATABASE_URL ?? 'postgresql://collab:collab@localhost:5432/collab';
+  return process.env.DATABASE_URL ?? 'postgresql://collab:collab@127.0.0.1:5432/collab';
 }

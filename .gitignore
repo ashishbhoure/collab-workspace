@@ -16,3 +16,7 @@ coverage/
 crash.log
 *.tsbuildinfo
 next-env.d.ts
+test-results/
+playwright-report/
+loadtest/results/*.tmp
+.prof/

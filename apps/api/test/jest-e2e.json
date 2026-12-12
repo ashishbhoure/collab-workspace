@@ -4,5 +4,6 @@
   "testRegex": "test/.*\\.e2e-spec\\.ts$",
   "transform": { "^.+\\.ts$": "ts-jest" },
   "setupFiles": ["<rootDir>/test/setup-env.ts"],
+  "testTimeout": 20000,
   "testEnvironment": "node"
 }

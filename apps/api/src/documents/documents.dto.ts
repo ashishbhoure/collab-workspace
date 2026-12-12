@@ -7,15 +7,17 @@ export class CreateDocumentDto {
   title!: string;
 }
 
+/** Content is edited through the real-time channel (Yjs), never via REST, so only the title is patchable. */
 export class UpdateDocumentDto {
-  @IsOptional()
   @IsString()
   @MinLength(1)
   @MaxLength(200)
-  title?: string;
+  title!: string;
+}
 
+export class CreateVersionDto {
   @IsOptional()
   @IsString()
-  @MaxLength(1_000_000)
-  content?: string;
+  @MaxLength(100)
+  label?: string;
 }

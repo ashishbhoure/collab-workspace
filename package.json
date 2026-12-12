@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "Real-time collaborative workspace: full-stack app on production-grade cloud infrastructure",
-  "workspaces": ["apps/*"],
+  "workspaces": ["apps/*", "loadtest", "e2e"],
   "scripts": {
     "dev:api": "npm run start:dev -w apps/api",
     "dev:web": "npm run dev -w apps/web",
