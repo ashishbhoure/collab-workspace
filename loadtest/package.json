@@ -1,0 +1,16 @@
+{
+  "name": "loadtest",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Load tests: WebSocket collaboration (Node + Yjs) and REST (k6)",
+  "scripts": {
+    "ws": "node ws-load.mjs",
+    "k6": "k6 run k6-rest.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0",
+    "y-websocket": "^3.1.0",
+    "yjs": "^13.6.0"
+  }
+}

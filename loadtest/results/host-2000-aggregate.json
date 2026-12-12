@@ -1,0 +1,16 @@
+{
+  "label": "host-2000",
+  "generators": 2,
+  "connectionsTarget": 2000,
+  "connectionsEstablished": 2000,
+  "droppedDuringTest": 0,
+  "deliveryRatePct": 91.43,
+  "deliveriesPerSec": 3209,
+  "latencyMs": {
+    "p50_worst": 1269,
+    "p95_worst": 5343,
+    "p99_worst": 6269
+  },
+  "timeToSyncP95Ms_worst": 7635,
+  "at": "2026-12-12T18:47:43.494Z"
+}

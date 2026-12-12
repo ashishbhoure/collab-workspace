@@ -1,0 +1,38 @@
+{
+  "config": {
+    "base": "http://localhost:4000",
+    "docs": 100,
+    "perDoc": 10,
+    "connectionsTarget": 1000,
+    "durationS": 25,
+    "editsPerSecPerDoc": 2
+  },
+  "connections": {
+    "established": 1000,
+    "failed": 0,
+    "droppedDuringTest": 0
+  },
+  "timeToSyncMs": {
+    "p50": 3245,
+    "p95": 5189,
+    "max": 5942
+  },
+  "propagation": {
+    "writes": 3800,
+    "deliveriesExpected": 34200,
+    "deliveriesObserved": 33844,
+    "deliveryRatePct": 98.96,
+    "latencyMs": {
+      "p50": 2163,
+      "p95": 4474,
+      "p99": 5356,
+      "max": 6566
+    }
+  },
+  "throughput": {
+    "updatesPerSecDelivered": 1353.8
+  },
+  "loadGeneratorRssMb": 292,
+  "note": "Latency is measured inside one process (single clock) over localhost unless --base points elsewhere.",
+  "at": "2026-12-12T18:18:52.865Z"
+}

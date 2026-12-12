@@ -1,0 +1,16 @@
+{
+  "label": "r3-1800",
+  "generators": 3,
+  "connectionsTarget": 1800,
+  "connectionsEstablished": 1489,
+  "droppedDuringTest": 0,
+  "deliveryRatePct": 98.41,
+  "deliveriesPerSec": 2491,
+  "latencyMs": {
+    "p50_worst": 1149,
+    "p95_worst": 4486,
+    "p99_worst": 5596
+  },
+  "timeToSyncP95Ms_worst": 49017,
+  "at": "2026-12-12T18:22:57.384Z"
+}
