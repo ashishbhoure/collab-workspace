@@ -7,7 +7,8 @@
 | API, web, real-time, versions | unit + API e2e (real Postgres/Redis, 2 replicas) + Playwright on the Docker stack | production TLS, real browsers other than Chromium |
 | Docker images / Compose | built and run locally; Trivy scan wired into CI (report-only) | image size/hardening review |
 | Terraform (AWS) | `fmt`, `init`, `validate` (Docker `hashicorp/terraform`) | **`plan`/`apply` never run; IAM policies untested; costs are estimates** |
-| Deploy workflow | YAML parses | never executed (no AWS account connected) |
+| CI (`ci.yml`) | **green on GitHub Actions**: unit + API e2e (Postgres, Redis), Playwright browser e2e on the Docker stack, Helm lint, image build + Trivy report, Terraform validate | Trivy is report-only |
+| Deploy workflow (`deploy.yml`) | YAML parses, action tags exist | never executed (no AWS account connected) |
 | Helm chart | `helm lint`, `helm template`, kubeconform | **never installed on a cluster** (web probe/readonly-FS behaviour untested) |
 | Prometheus / Grafana | `promtool check`, dashboard JSON parses | never run against live metrics; Grafana queries untested |
 | Load tests | run on a laptop, see [load-testing.md](load-testing.md) | anything on real infrastructure |

@@ -48,7 +48,7 @@ AWS infrastructure as code, CI/CD, Kubernetes packaging and observability. *(lin
    rich-text binding (Tiptap), snapshot pruning, apply and load test on real AWS from separate generators.
 
 ## Do before you put this on a resume
-- Push to a public GitHub repo and let CI run green (the first run will probably need small fixes: it has never run on GitHub).
+- Done: public repo `ashishbhoure/collab-workspace`, CI green. (First runs found three real problems that are now fixed: Jest not exiting in CI, a container healthcheck that used IPv6 `localhost`, and a wrong action tag.)
 - Optional but strong: `terraform apply` once, capture the live URL, a load test against it and a screenshot of the
   dashboards, then `terraform destroy`.
 - Don't quote numbers beyond those in `docs/load-testing.md`.

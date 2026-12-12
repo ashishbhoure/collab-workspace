@@ -16,7 +16,7 @@ service needs: CI/CD, infrastructure as code, containers, Kubernetes packaging, 
 
 > **Honest status:** everything runs and is tested locally on Docker. The Terraform, deploy workflow and Helm chart
 > are validated (`terraform validate`, `helm lint`, kubeconform, promtool) but have **not** been applied to a real AWS
-> account or Kubernetes cluster. See [docs/runbook.md](docs/runbook.md#status-of-each-layer).
+> account or Kubernetes cluster. CI (tests, browser e2e, Helm, Docker, Terraform validate) is green on GitHub Actions. See [docs/runbook.md](docs/runbook.md#status-of-each-layer).
 
 ## How collaboration works
 
