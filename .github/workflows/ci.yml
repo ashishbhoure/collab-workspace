@@ -105,11 +105,12 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Scan image (Trivy)
-        uses: aquasecurity/trivy-action@v0.33.1
-        with:
-          image-ref: collab-${{ matrix.app }}:ci
-          severity: CRITICAL,HIGH
-          exit-code: "0" # flip to "1" once baseline is clean
+        # Official image run directly (no third-party action to pin or trust).
+        # Report-only for now: change --exit-code to 1 once the baseline is clean.
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:latest image --severity CRITICAL,HIGH --exit-code 0 \
+            collab-${{ matrix.app }}:ci
 
   terraform:
     runs-on: ubuntu-latest
