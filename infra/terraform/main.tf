@@ -2,20 +2,19 @@ data "aws_availability_zones" "available" {
   state = "available"
 }
 
-locals {
-  azs = slice(data.aws_availability_zones.available.names, 0, 2)
-}
+data "aws_caller_identity" "current" {}
 
-# Phase 5 will add: ECR, ECS/EKS, RDS (PostgreSQL), ElastiCache (Redis),
-# ALB, CloudFront, Secrets Manager, and IAM roles (least privilege).
-# Start with the network, everything else sits inside it.
+locals {
+  azs  = slice(data.aws_availability_zones.available.names, 0, 2)
+  name = "${var.project}-${var.environment}"
+}
 
 resource "aws_vpc" "main" {
   cidr_block           = var.vpc_cidr
   enable_dns_hostnames = true
   enable_dns_support   = true
 
-  tags = { Name = "${var.project}-${var.environment}" }
+  tags = { Name = local.name }
 }
 
 resource "aws_subnet" "public" {
@@ -54,4 +53,40 @@ resource "aws_route_table_association" "public" {
   count          = length(aws_subnet.public)
   subnet_id      = aws_subnet.public[count.index].id
   route_table_id = aws_route_table.public.id
+}
+
+# ---- NAT + private routing ----
+resource "aws_eip" "nat" {
+  count  = var.single_nat ? 1 : length(local.azs)
+  domain = "vpc"
+
+  tags = { Name = "${local.name}-nat-${count.index}" }
+}
+
+resource "aws_nat_gateway" "main" {
+  count         = var.single_nat ? 1 : length(local.azs)
+  allocation_id = aws_eip.nat[count.index].id
+  subnet_id     = aws_subnet.public[count.index].id
+
+  tags = { Name = "${local.name}-${count.index}" }
+
+  depends_on = [aws_internet_gateway.main]
+}
+
+resource "aws_route_table" "private" {
+  count  = length(local.azs)
+  vpc_id = aws_vpc.main.id
+
+  route {
+    cidr_block     = "0.0.0.0/0"
+    nat_gateway_id = aws_nat_gateway.main[var.single_nat ? 0 : count.index].id
+  }
+
+  tags = { Name = "${local.name}-private-${count.index}" }
+}
+
+resource "aws_route_table_association" "private" {
+  count          = length(aws_subnet.private)
+  subnet_id      = aws_subnet.private[count.index].id
+  route_table_id = aws_route_table.private[count.index].id
 }

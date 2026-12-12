@@ -1,0 +1,143 @@
+# Default values for collab-workspace.
+
+nameOverride: ""
+fullnameOverride: ""
+
+imagePullSecrets: []
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+# Shared by api and web pods.
+podAnnotations: {}
+podLabels: {}
+
+# Secrets: either let the chart create one (dev only) or reference an existing one.
+secrets:
+  # Name of an existing Secret holding the keys below. If set, the chart creates nothing.
+  existingSecret: ""
+  keys:
+    databaseUrl: DATABASE_URL
+    redisUrl: REDIS_URL
+    jwtSecret: JWT_SECRET
+  # Used only when existingSecret is empty. Do NOT commit real values; use --set or an existing Secret.
+  create:
+    databaseUrl: "postgresql://collab:collab@postgres:5432/collab"
+    redisUrl: "redis://redis:6379"
+    jwtSecret: "change-me-in-real-deployments"
+
+api:
+  replicaCount: 2
+  image:
+    repository: collab-workspace-api
+    tag: ""            # defaults to .Chart.AppVersion
+    pullPolicy: IfNotPresent
+  port: 4000
+  env: {}              # extra plain env vars, e.g. { LOG_LEVEL: info }
+  service:
+    type: ClusterIP
+    port: 4000
+  resources:
+    requests: { cpu: 100m, memory: 192Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+  probes:
+    startup: { path: /health, failureThreshold: 30, periodSeconds: 2 }
+    liveness: { path: /health, periodSeconds: 10, timeoutSeconds: 2, failureThreshold: 3 }
+    readiness: { path: /ready, periodSeconds: 5, timeoutSeconds: 2, failureThreshold: 3 }
+  # WebSocket clients get this long to drain after SIGTERM.
+  terminationGracePeriodSeconds: 60
+  preStopSleepSeconds: 10
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+  pdb:
+    enabled: true
+    maxUnavailable: 1
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}         # if empty, a soft pod anti-affinity is applied
+  topologySpread:
+    enabled: true
+    maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+
+web:
+  replicaCount: 2
+  image:
+    repository: collab-workspace-web
+    tag: ""
+    pullPolicy: IfNotPresent
+  port: 3000
+  # Server-side URL for the api; defaults to the in-cluster api Service.
+  apiInternalUrl: ""
+  env: {}
+  service:
+    type: ClusterIP
+    port: 3000
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 384Mi }
+  probes:
+    startup: { path: /, failureThreshold: 30, periodSeconds: 2 }
+    liveness: { path: /, periodSeconds: 10, timeoutSeconds: 2, failureThreshold: 3 }
+    readiness: { path: /, periodSeconds: 5, timeoutSeconds: 2, failureThreshold: 3 }
+  terminationGracePeriodSeconds: 30
+  preStopSleepSeconds: 5
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
+  pdb:
+    enabled: true
+    maxUnavailable: 1
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  topologySpread:
+    enabled: true
+    maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+ingress:
+  enabled: true
+  className: nginx
+  host: ""             # empty = match any host
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-body-size: 8m
+  # Path prefixes routed to the api Service; everything else goes to web.
+  apiPaths: [/auth, /workspaces, /collab, /health]
+  tls:
+    enabled: false
+    secretName: ""
+
+# Requires prometheus-operator CRDs (kube-prometheus-stack).
+serviceMonitor:
+  enabled: false
+  interval: 15s
+  path: /metrics
+  # kube-prometheus-stack selects ServiceMonitors by this label when installed with release name "monitoring".
+  labels:
+    release: monitoring

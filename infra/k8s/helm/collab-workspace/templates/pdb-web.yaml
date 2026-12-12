@@ -1,0 +1,14 @@
+{{- if .Values.web.pdb.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "collab.fullname" . }}-web
+  labels:
+    {{- include "collab.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  maxUnavailable: {{ .Values.web.pdb.maxUnavailable }}
+  selector:
+    matchLabels:
+      {{- include "collab.selectorLabels" (dict "ctx" . "component" "web") | nindent 6 }}
+{{- end }}

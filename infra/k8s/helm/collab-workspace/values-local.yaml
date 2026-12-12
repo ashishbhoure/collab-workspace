@@ -1,0 +1,40 @@
+# Local cluster (kind / minikube). Images are loaded with `kind load docker-image`.
+api:
+  replicaCount: 1
+  image:
+    repository: collab-workspace-api
+    tag: local
+    pullPolicy: Never
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+  autoscaling: { enabled: false }
+  pdb: { enabled: false }
+  preStopSleepSeconds: 2
+  terminationGracePeriodSeconds: 20
+
+web:
+  replicaCount: 1
+  image:
+    repository: collab-workspace-web
+    tag: local
+    pullPolicy: Never
+  resources:
+    requests: { cpu: 50m, memory: 96Mi }
+    limits: { cpu: 500m, memory: 384Mi }
+  autoscaling: { enabled: false }
+  pdb: { enabled: false }
+  preStopSleepSeconds: 2
+  terminationGracePeriodSeconds: 20
+
+ingress:
+  enabled: true
+  className: nginx
+  host: ""
+
+# Dev-only credentials pointing at in-cluster Postgres/Redis (see infra/k8s/README.md).
+secrets:
+  create:
+    databaseUrl: "postgresql://collab:collab@postgres:5432/collab"
+    redisUrl: "redis://redis:6379"
+    jwtSecret: "local-dev-secret-change-me"

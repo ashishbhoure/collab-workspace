@@ -1,0 +1,26 @@
+collab-workspace {{ .Chart.AppVersion }} installed as "{{ .Release.Name }}" in namespace "{{ .Release.Namespace }}".
+
+{{- if .Values.ingress.enabled }}
+
+Ingress ({{ .Values.ingress.className }}): {{ if .Values.ingress.host }}http{{ if .Values.ingress.tls.enabled }}s{{ end }}://{{ .Values.ingress.host }}{{ else }}http://localhost (any host){{ end }}
+  /auth /workspaces /collab /health -> {{ include "collab.fullname" . }}-api
+  everything else                    -> {{ include "collab.fullname" . }}-web
+{{- else }}
+
+Ingress disabled. Port-forward instead:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "collab.fullname" . }}-web 3000:{{ .Values.web.service.port }}
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "collab.fullname" . }}-api 4000:{{ .Values.api.service.port }}
+{{- end }}
+
+Check rollout:
+  kubectl -n {{ .Release.Namespace }} rollout status deploy/{{ include "collab.fullname" . }}-api
+  kubectl -n {{ .Release.Namespace }} rollout status deploy/{{ include "collab.fullname" . }}-web
+{{- if not .Values.secrets.existingSecret }}
+
+WARNING: using the chart-generated Secret with default credentials. For real use set
+secrets.existingSecret (keys {{ .Values.secrets.keys.databaseUrl }}, {{ .Values.secrets.keys.redisUrl }}, {{ .Values.secrets.keys.jwtSecret }}).
+{{- end }}
+{{- if .Values.serviceMonitor.enabled }}
+
+ServiceMonitor created; Prometheus (label release={{ .Values.serviceMonitor.labels.release }}) scrapes {{ .Values.serviceMonitor.path }}.
+{{- end }}

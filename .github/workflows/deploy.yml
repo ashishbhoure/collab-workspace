@@ -1,0 +1,166 @@
+name: Deploy
+
+# Continuous delivery to AWS ECS Fargate (infra: infra/terraform).
+#
+# One-time setup:
+#   1. terraform apply (creates ECR, ECS, the OIDC provider and the deploy role).
+#   2. Repo Settings > Secrets and variables > Actions > Variables:
+#        AWS_DEPLOY_ROLE_ARN  = terraform output github_deploy_role_arn
+#        AWS_REGION           = ap-south-1   (optional, defaults below)
+#   3. Create a GitHub environment named "production" (add required reviewers if you
+#      want a manual approval gate). The IAM trust policy only accepts that environment.
+#
+# Rollback:
+#   - Automatic: the ECS deployment circuit breaker rolls back to the last healthy
+#     task definition if new tasks fail health checks, and this job then fails.
+#   - Manual: re-run this workflow on an older commit (images are tagged by git SHA and
+#     kept by the ECR lifecycle policy for the last ~10 builds), or point a service at a
+#     previous task definition revision:
+#       aws ecs update-service --cluster collab-workspace-dev --service api \
+#         --task-definition collab-workspace-dev-api:<previous-revision>
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - "package.json"
+      - "package-lock.json"
+      - "infra/**"
+      - ".github/workflows/deploy.yml"
+
+# Never run two deploys at once; let a running one finish.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write # OIDC
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
+  NAME_PREFIX: ${{ vars.NAME_PREFIX || 'collab-workspace' }}
+  ENV_NAME: ${{ vars.ENV_NAME || 'dev' }}
+
+jobs:
+  deploy:
+    name: Build, push and deploy
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Compute names
+        id: names
+        run: |
+          {
+            echo "registry=${{ steps.ecr.outputs.registry }}"
+            echo "cluster=${NAME_PREFIX}-${ENV_NAME}"
+            echo "api_repo=${NAME_PREFIX}/api"
+            echo "web_repo=${NAME_PREFIX}/web"
+            echo "api_family=${NAME_PREFIX}-${ENV_NAME}-api"
+            echo "web_family=${NAME_PREFIX}-${ENV_NAME}-web"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build and push api image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.names.outputs.registry }}/${{ steps.names.outputs.api_repo }}:${{ github.sha }}
+            ${{ steps.names.outputs.registry }}/${{ steps.names.outputs.api_repo }}:latest
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+      - name: Build and push web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: true
+          # Same-origin API calls: the ALB routes /auth, /workspaces, /collab to the api.
+          build-args: |
+            NEXT_PUBLIC_API_URL=
+          tags: |
+            ${{ steps.names.outputs.registry }}/${{ steps.names.outputs.web_repo }}:${{ github.sha }}
+            ${{ steps.names.outputs.registry }}/${{ steps.names.outputs.web_repo }}:latest
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+
+      # Take the currently registered task definition (managed by Terraform) as the
+      # template, so env vars/secrets/roles stay in one place, and only swap the image.
+      - name: Download current api task definition
+        run: |
+          aws ecs describe-task-definition --task-definition "${{ steps.names.outputs.api_family }}" \
+            --query taskDefinition \
+            | jq 'del(.taskDefinitionArn,.revision,.status,.requiresAttributes,.compatibilities,.registeredAt,.registeredBy)' \
+            > api-task-def.json
+
+      - name: Download current web task definition
+        run: |
+          aws ecs describe-task-definition --task-definition "${{ steps.names.outputs.web_family }}" \
+            --query taskDefinition \
+            | jq 'del(.taskDefinitionArn,.revision,.status,.requiresAttributes,.compatibilities,.registeredAt,.registeredBy)' \
+            > web-task-def.json
+
+      - name: Render api task definition
+        id: render-api
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: api-task-def.json
+          container-name: api
+          image: ${{ steps.names.outputs.registry }}/${{ steps.names.outputs.api_repo }}:${{ github.sha }}
+
+      - name: Render web task definition
+        id: render-web
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: web-task-def.json
+          container-name: web
+          image: ${{ steps.names.outputs.registry }}/${{ steps.names.outputs.web_repo }}:${{ github.sha }}
+
+      # api first: web is a thin client of the api, so the backend should be live first.
+      - name: Deploy api
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render-api.outputs.task-definition }}
+          service: api
+          cluster: ${{ steps.names.outputs.cluster }}
+          wait-for-service-stability: true
+          wait-for-minutes: 15
+
+      - name: Deploy web
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render-web.outputs.task-definition }}
+          service: web
+          cluster: ${{ steps.names.outputs.cluster }}
+          wait-for-service-stability: true
+          wait-for-minutes: 15
+
+      - name: Summary
+        run: |
+          {
+            echo "### Deployed ${GITHUB_SHA::7}"
+            echo "- cluster: \`${{ steps.names.outputs.cluster }}\`"
+            echo "- images: \`api:${GITHUB_SHA::12}\`, \`web:${GITHUB_SHA::12}\`"
+            echo "- rollback: re-run this workflow on a previous commit, or see the notes at the top of deploy.yml"
+          } >> "$GITHUB_STEP_SUMMARY"

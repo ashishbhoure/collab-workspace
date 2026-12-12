@@ -6,10 +6,22 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 5.0"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.6"
+    }
   }
 
-  # TODO (phase 5): remote state in S3 + DynamoDB locking
-  # backend "s3" {}
+  # Remote state (recommended for anything shared). First apply ./bootstrap to
+  # create the bucket + lock table, then uncomment and run `terraform init -migrate-state`.
+  #
+  # backend "s3" {
+  #   bucket         = "collab-workspace-tfstate-<account-id>"
+  #   key            = "collab-workspace/dev/terraform.tfstate"
+  #   region         = "ap-south-1"
+  #   dynamodb_table = "collab-workspace-tflock"
+  #   encrypt        = true
+  # }
 }
 
 provider "aws" {

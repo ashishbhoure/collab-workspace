@@ -1,0 +1,46 @@
+groups:
+  - name: collab-workspace
+    rules:
+      - alert: ApiDown
+        expr: up{job=~"collab-api|.*api.*"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "API instance {{ $labels.instance }} is down"
+          description: "Prometheus has failed to scrape {{ $labels.instance }} for over 1 minute."
+
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_request_duration_seconds_count{status_code=~"5.."}[5m]))
+            / clamp_min(sum(rate(http_request_duration_seconds_count[5m])), 1e-9) > 0.05
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "5xx error ratio above 5%"
+          description: "{{ $value | humanizePercentage }} of requests returned 5xx over the last 5 minutes."
+
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket[5m]))) > 0.5
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "p95 request latency above 500ms"
+          description: "p95 latency is {{ $value | humanizeDuration }} over the last 5 minutes."
+
+      - alert: TooManyWsConnections
+        expr: collab_ws_connections > 1000
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Instance {{ $labels.instance }} holds over 1000 WebSocket connections"
+          description: "{{ $value }} connections on {{ $labels.instance }}; consider scaling out."
+
+      - alert: HighMemoryUsage
+        expr: process_resident_memory_bytes > 450 * 1024 * 1024
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "High memory on {{ $labels.instance }}"
+          description: "Resident memory is {{ $value | humanize1024 }}B for over 10 minutes."
