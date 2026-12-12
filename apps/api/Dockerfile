@@ -16,5 +16,5 @@ RUN (npm ci -w apps/api --omit=dev --include-workspace-root || npm install -w ap
 COPY --from=build /repo/apps/api/dist apps/api/dist
 USER node
 EXPOSE 4000
-HEALTHCHECK --interval=15s --timeout=3s CMD wget -qO- http://localhost:4000/health || exit 1
+HEALTHCHECK --interval=15s --timeout=3s CMD wget -qO- http://127.0.0.1:4000/health || exit 1
 CMD ["node", "apps/api/dist/main.js"]
