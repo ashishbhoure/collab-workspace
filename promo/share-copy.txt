@@ -1,0 +1,4 @@
+Built a real-time collaborative editor end to end: people type in the same doc, edits merge instead of overwriting, viewers can't write, and every saved version can be restored.
+
+Next.js, NestJS, Yjs, Postgres, Redis, Terraform.
+github.com/ashishbhoure/collab-workspace
